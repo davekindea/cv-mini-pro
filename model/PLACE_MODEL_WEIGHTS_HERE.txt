@@ -1,0 +1,11 @@
+This folder holds the trained model weights file: agrivision_model.pt
+
+INSTRUCTIONS:
+1. Run AgriVision_Training.ipynb on Google Colab (GPU enabled)
+2. Download the agrivision_model.pt file from the last cell
+3. Place it in THIS folder
+
+The file should be: model/agrivision_model.pt
+
+The app.py will automatically detect and load it.
+If the file is missing, the app runs in DEMO mode with simulated predictions.

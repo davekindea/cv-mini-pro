@@ -1,0 +1,758 @@
+\documentclass[12pt,a4paper]{article}
+
+% ── Packages ──────────────────────────────────────────────────────────────────
+\usepackage[top=2.5cm, bottom=2.5cm, left=2.8cm, right=2.8cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{parskip}
+\usepackage{mdframed}
+\usepackage{subcaption}
+\usepackage{caption}
+
+% ── Graphics path ─────────────────────────────────────────────────────────────
+% Upload all images from the notebook_images/ folder to Overleaf
+\graphicspath{{notebook_images/}}
+
+% ── Colours ───────────────────────────────────────────────────────────────────
+\definecolor{agrigreen}{RGB}{22, 163, 74}
+\definecolor{agriblue}{RGB}{2, 132, 199}
+\definecolor{codebg}{RGB}{248, 250, 252}
+\definecolor{codemid}{RGB}{71, 85, 105}
+\definecolor{darkslate}{RGB}{15, 23, 42}
+
+% ── Hyperref ──────────────────────────────────────────────────────────────────
+\hypersetup{
+  colorlinks = true, linkcolor = agrigreen,
+  urlcolor   = agriblue, citecolor = agrigreen,
+  pdftitle   = {AgriVision: Crop Disease Identifier -- Project Documentation},
+  pdfauthor  = {Dawit Kindea},
+}
+
+% ── Code listing style ────────────────────────────────────────────────────────
+\lstdefinestyle{pythonstyle}{
+  backgroundcolor=\color{codebg}, basicstyle=\footnotesize\ttfamily\color{darkslate},
+  keywordstyle=\color{agrigreen}\bfseries, stringstyle=\color{agriblue},
+  commentstyle=\color{codemid}\itshape, numberstyle=\tiny\color{codemid},
+  breaklines=true, frame=single, framerule=0.4pt,
+  rulecolor=\color{agrigreen!40}, numbers=left, numbersep=5pt,
+  showstringspaces=false, tabsize=4, language=Python,
+}
+\lstdefinestyle{bashstyle}{
+  backgroundcolor=\color{codebg}, basicstyle=\footnotesize\ttfamily\color{darkslate},
+  keywordstyle=\color{agrigreen}\bfseries, breaklines=true, frame=single,
+  framerule=0.4pt, rulecolor=\color{agriblue!40}, showstringspaces=false,
+}
+
+% ── Section formatting ────────────────────────────────────────────────────────
+\titleformat{\section}{\color{agrigreen}\Large\bfseries}{\thesection}{1em}{}
+  [\color{agrigreen!40}\titlerule]
+\titleformat{\subsection}{\color{darkslate}\large\bfseries}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\color{darkslate}\normalsize\bfseries}{\thesubsubsection}{1em}{}
+
+% ── Header / Footer ───────────────────────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{codemid}AgriVision: Crop Disease Identifier}
+\fancyhead[R]{\small\color{codemid}Computer Vision Mini Project}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ── Table helpers ─────────────────────────────────────────────────────────────
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\begin{document}
+
+% ── Title Page ────────────────────────────────────────────────────────────────
+\begin{titlepage}
+  \centering
+  \vspace*{2cm}
+  {\Huge\bfseries\color{agrigreen} AgriVision}\\[0.4cm]
+  {\Large\bfseries Crop Disease Identifier}\\[0.3cm]
+  {\large\color{codemid} AI-Powered Plant Pathology via Transfer Learning}
+  \vspace{1.5cm}
+  \hrule height 1pt \vspace{0.3cm}
+  {\large\bfseries Project Documentation}
+  \vspace{0.3cm}\hrule height 1pt
+  \vspace{2cm}
+  \begin{tabular}{ll}
+    \textbf{Author}          & Dawit Kindea                               \\[6pt]
+    \textbf{Course}          & Computer Vision Mini Project                \\[6pt]
+    \textbf{Model}           & MobileNetV3-Large + Transfer Learning       \\[6pt]
+    \textbf{Dataset}         & PlantVillage (38 classes, 54{,}305 images)  \\[6pt]
+    \textbf{Framework}       & PyTorch + Gradio                            \\[6pt]
+    \textbf{Documentation}   & Overleaf (LaTeX)                            \\[6pt]
+    \textbf{Version Control} & GitHub                                      \\[6pt]
+    \textbf{Communication}   & Google Classroom                            \\[6pt]
+    \textbf{Date}            & \today                                      \\
+  \end{tabular}
+  \vfill
+  {\small\color{codemid}\textit{%
+    Problem Definition $\rightarrow$ Data Preparation $\rightarrow$ Model Selection
+    $\rightarrow$ Training $\rightarrow$ Evaluation $\rightarrow$ Deployment}}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% =============================================================================
+\section{Introduction}
+% =============================================================================
+
+\subsection{Overview}
+
+AgriVision is an AI-powered crop disease identification system built on deep learning
+and computer vision. Users upload a photograph of a plant leaf to receive an instant
+automated diagnosis --- identifying the plant species, disease condition, severity
+rating, and treatment recommendations.
+
+The project demonstrates \textbf{Transfer Learning}: a model pre-trained on ImageNet
+is adapted to classify 38 PlantVillage disease classes with far less data and compute
+than training from scratch.
+
+\subsection{Motivation}
+
+Crop diseases are responsible for an estimated \textbf{20--40\% of global crop losses}
+every year \cite{plantvillage}. Early and accurate identification enables:
+
+\begin{itemize}[leftmargin=1.5cm]
+  \item Reduced crop loss and food waste
+  \item Minimised unnecessary pesticide use
+  \item Timely corrective action
+  \item Access to expert-level knowledge for smallholder farmers
+\end{itemize}
+
+\subsection{Goals and Objectives}
+
+\begin{enumerate}[leftmargin=1.5cm]
+  \item Classify \textbf{38 plant disease categories} across 14 crop species.
+  \item Achieve validation accuracy $\geq$ \textbf{90\%} on PlantVillage.
+  \item Deploy a production-ready web application with a modern UI.
+  \item Demonstrate the full CV workflow end-to-end.
+\end{enumerate}
+
+\subsection{Related Work}
+
+\begin{description}[leftmargin=1.5cm, style=nextline]
+  \item[PlantVillage (2016)] Hughes \& Salathé \cite{plantvillage}: 54,305 leaf images,
+    38 disease classes --- the foundational dataset for plant pathology research.
+  \item[MobileNetV3 (2019)] Howard et al.\ \cite{mobilenetv3}: lightweight depth-wise
+    separable CNNs optimised for resource-constrained deployment.
+  \item[Transfer Learning for Plant Disease (2018)] Ferentinos \cite{ferentinos2018}:
+    ImageNet-pretrained CNNs achieve $>$99\% on PlantVillage with fine-tuning.
+\end{description}
+
+% =============================================================================
+\section{Problem Statement}
+% =============================================================================
+
+\begin{mdframed}[linecolor=agrigreen,linewidth=1.2pt,
+    innerleftmargin=12pt,innerrightmargin=12pt,
+    innertopmargin=8pt,innerbottommargin=8pt]
+\textit{Given a photograph of a plant leaf, the system will classify the plant species
+and its disease status so that farmers and agricultural workers can quickly identify
+crop diseases and take timely corrective action.}
+\end{mdframed}
+
+\vspace{0.4cm}
+\begin{description}[leftmargin=2cm]
+  \item[\textbf{Input:}]  Single RGB image of a plant leaf (JPG or PNG, any resolution)
+  \item[\textbf{Output:}] Probability distribution over 38 classes, confidence score,
+    severity rating, and treatment advice
+\end{description}
+
+\noindent\textbf{Scope:} Leaf-level, single-plant diagnosis. Non-foliar diseases and
+multi-plant images are out of scope.
+
+% =============================================================================
+\section{Methodology}
+% =============================================================================
+
+\subsection{Workflow}
+
+\begin{center}
+\texttt{Problem Definition $\rightarrow$ Data Preparation $\rightarrow$ Model Selection
+$\rightarrow$ Training $\rightarrow$ Evaluation $\rightarrow$ Deployment}
+\end{center}
+
+\subsection{Data Preparation}
+
+\subsubsection*{Dataset}
+
+\begin{table}[H]
+\centering
+\caption{PlantVillage Dataset Summary}
+\begin{tabular}{@{}L{4.5cm}L{9cm}@{}}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Total images      & 54,305 (colour subset) \\
+Number of classes & 38 \\
+Covered crops     & Apple, Blueberry, Cherry, Corn, Grape, Orange, Peach, Pepper,
+                    Potato, Raspberry, Soybean, Squash, Strawberry, Tomato \\
+Image format      & RGB JPEG \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ── Figure 1: Sample Leaf Grid ────────────────────────────────────────────────
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{sample_leaf_grid}
+  \caption{Sample images from the PlantVillage dataset showing healthy and diseased
+           leaves across multiple crops.}
+  \label{fig:sample_grid}
+\end{figure}
+
+\subsubsection*{Data Splitting}
+
+\begin{table}[H]
+\centering
+\caption{Train / Validation / Test Split}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Split} & \textbf{Proportion} & \textbf{Approx.\ Images} \\
+\midrule
+Training   & 80\% & 43,444 \\
+Validation & 10\% & 5,430  \\
+Test       & 10\% & 5,431  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ── Figure 2: Class Distribution ──────────────────────────────────────────────
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{class_distribution}
+  \caption{Class distribution across all 38 PlantVillage categories. Some classes
+           (e.g.\ Squash Powdery Mildew) have fewer samples, causing mild class
+           imbalance.}
+  \label{fig:class_dist}
+\end{figure}
+
+\subsubsection*{Preprocessing Pipeline}
+
+\begin{enumerate}[leftmargin=1.5cm]
+  \item Resize to $256 \times 256$ pixels
+  \item Centre-crop to $224 \times 224$ pixels (standard ImageNet input)
+  \item Normalise: mean $[0.485,\ 0.456,\ 0.406]$, std $[0.229,\ 0.224,\ 0.225]$
+\end{enumerate}
+
+\subsubsection*{Data Augmentation (Training Only)}
+
+\begin{itemize}[leftmargin=1.5cm]
+  \item \texttt{RandomHorizontalFlip(p=0.5)}
+  \item \texttt{RandomRotation(degrees=30)}
+  \item \texttt{ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2, hue=0.1)}
+  \item \texttt{RandomResizedCrop(224, scale=(0.8, 1.0))}
+\end{itemize}
+
+% ── Figure 3: Augmentation Examples ──────────────────────────────────────────
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{augmentation_examples}
+  \caption{Augmentation examples applied to training images: random flips, rotations,
+           colour jitter, and random resized crops increase model generalisation.}
+  \label{fig:augmentation}
+\end{figure}
+
+\subsection{Model Selection}
+
+\begin{table}[H]
+\centering
+\caption{Model Selection Rationale}
+\begin{tabular}{@{}L{4cm}L{9.5cm}@{}}
+\toprule
+\textbf{Criterion} & \textbf{Justification} \\
+\midrule
+Task           & Multi-class image classification (38 classes) \\
+Architecture   & MobileNetV3-Large --- depth-wise separable convolutions \\
+Pre-training   & ImageNet-1K (74.0\% top-1 accuracy) \\
+Parameters     & 4.2M --- lightweight, deployment-ready \\
+Alternatives   & ResNet-50 (too large), EfficientNet-B0 (comparable) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Transfer Learning Strategy}
+
+\subsubsection*{Phase 1 --- Head Training (Feature Extraction)}
+\begin{itemize}[leftmargin=1.5cm]
+  \item Freeze all backbone layers
+  \item Replace \texttt{classifier[3]} with \texttt{nn.Linear(1280, 38)}
+  \item Optimizer: Adam, $lr = 10^{-3}$ \quad Epochs: 5
+\end{itemize}
+
+\subsubsection*{Phase 2 --- Fine-Tuning}
+\begin{itemize}[leftmargin=1.5cm]
+  \item Unfreeze last 2 feature blocks + classification head
+  \item Optimizer: Adam, $lr = 10^{-4}$
+  \item Scheduler: ReduceLROnPlateau (patience=2, factor=0.5)
+  \item Epochs: 5
+\end{itemize}
+
+\subsection{Evaluation Metrics}
+
+\begin{table}[H]
+\centering
+\caption{Evaluation Metrics Used}
+\begin{tabular}{@{}L{4.5cm}L{9cm}@{}}
+\toprule
+\textbf{Metric} & \textbf{Description} \\
+\midrule
+Top-1 Accuracy    & Primary measure: fraction of correctly classified images \\
+Cross-Entropy Loss & Training convergence indicator \\
+Confusion Matrix  & Per-class error visualisation \\
+Per-class Precision/Recall & Minority class performance analysis \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =============================================================================
+\section{Proposed Solution}
+% =============================================================================
+
+\subsection{System Components}
+
+\textbf{1.\ AI Classification Model}
+\begin{itemize}[leftmargin=1.5cm]
+  \item MobileNetV3-Large backbone (ImageNet pre-trained)
+  \item Custom 38-class output head trained on PlantVillage
+  \item Inference: PIL Image $\rightarrow$ Tensor $\rightarrow$ Softmax $\rightarrow$ Top-3
+\end{itemize}
+
+\textbf{2.\ Web Application (\texttt{app.py})}
+\begin{itemize}[leftmargin=1.5cm]
+  \item Built with Gradio \texttt{gr.Blocks} API
+  \item Supports file upload and live webcam capture
+  \item Returns: confidence scores, disease name, severity, treatment, prevention
+\end{itemize}
+
+\textbf{3.\ Knowledge Base}
+\begin{itemize}[leftmargin=1.5cm]
+  \item 38 disease-specific treatment and prevention recommendations
+  \item Severity levels: \textit{None} $|$ \textit{Moderate} $|$ \textit{High} $|$ \textit{Critical}
+\end{itemize}
+
+% =============================================================================
+\section{System Architecture}
+% =============================================================================
+
+\subsection{Data Flow}
+
+\begin{lstlisting}[style=bashstyle, caption={AgriVision System Data Flow}]
+User Input (Upload / Webcam)
+        |
+        v
+Gradio Frontend (app.py)
+        |
+        v
+predict() function
+        |
+        v
+Preprocessing: Resize(256) -> CenterCrop(224) -> Normalise
+        |
+        v
+MobileNetV3-Large (38-class output head)
+        |
+        v
+Softmax -> Probability Distribution [38 values]
+        |
+        v
+Top-3 extraction -> Disease Recommendation Lookup
+        |
+        v
+Rendered Result Card (Disease, Severity, Treatment, Prevention)
+\end{lstlisting}
+
+\subsection{Interaction Flow}
+
+\begin{enumerate}[leftmargin=1.5cm]
+  \item User uploads a leaf image or takes a webcam photo
+  \item Gradio sends the PIL Image to \texttt{predict()}
+  \item Image pre-processed: resize $\rightarrow$ centre-crop $\rightarrow$ normalise
+  \item PyTorch model runs forward inference (\texttt{torch.no\_grad()})
+  \item Softmax converts logits to a probability distribution over 38 classes
+  \item Top-3 predictions matched to disease recommendations
+  \item Result card rendered with plant name, severity, treatment, and prevention
+\end{enumerate}
+
+% =============================================================================
+\section{Implementation Details}
+% =============================================================================
+
+\subsection{Hardware}
+
+\begin{table}[H]
+\centering
+\caption{Hardware Specifications}
+\begin{tabular}{@{}L{4.5cm}L{9cm}@{}}
+\toprule
+\textbf{Component} & \textbf{Specification} \\
+\midrule
+Training Platform  & Google Colab (NVIDIA T4 / A100 GPU) \\
+Inference Platform & Local CPU (any modern laptop or desktop) \\
+Training Memory    & 12--16 GB RAM \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Software Stack}
+
+\begin{table}[H]
+\centering
+\caption{Software Dependencies}
+\begin{tabular}{@{}L{4.5cm}L{9cm}@{}}
+\toprule
+\textbf{Component} & \textbf{Library / Version} \\
+\midrule
+Deep Learning      & PyTorch $\geq$ 2.0.0 \\
+Model Zoo          & TorchVision $\geq$ 0.15.0 \\
+Web Framework      & Gradio 6.x \\
+Image Processing   & Pillow (PIL) \\
+Numerical          & NumPy \\
+Training Env.      & Google Colab (Jupyter Notebook) \\
+Dataset Source     & Kaggle API \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Inference Pipeline}
+
+\begin{lstlisting}[style=pythonstyle, caption={Inference Pipeline in app.py}]
+TRANSFORM = transforms.Compose([
+    transforms.Resize(256),
+    transforms.CenterCrop(224),
+    transforms.ToTensor(),
+    transforms.Normalize(mean=[0.485, 0.456, 0.406],
+                         std=[0.229, 0.224, 0.225])
+])
+
+def predict(image: Image.Image) -> tuple:
+    image  = image.convert("RGB")
+    tensor = TRANSFORM(image).unsqueeze(0).to(device)   # [1, 3, 224, 224]
+    with torch.no_grad():
+        logits = model(tensor)                           # [1, 38]
+        probs  = torch.softmax(logits, dim=1).squeeze()  # [38]
+    top5 = np.argsort(probs.numpy())[::-1][:5]
+    return top5, probs
+\end{lstlisting}
+
+% =============================================================================
+\section{Results}
+% =============================================================================
+
+\subsection{Phase 1 --- Head Training}
+
+\begin{table}[H]
+\centering
+\caption{Phase 1 Training Results (Adam $lr=10^{-3}$, 5 Epochs)}
+\begin{tabular}{@{}C{1.5cm}C{2.6cm}C{2.6cm}C{2.6cm}C{2.6cm}C{2.3cm}@{}}
+\toprule
+\textbf{Epoch} & \textbf{Train Loss} & \textbf{Train Acc} &
+\textbf{Val Loss} & \textbf{Val Acc} & \textbf{Status} \\
+\midrule
+01/5 & 0.4722 & 85.67\% & 0.2195 & 92.82\% & New Best \\
+02/5 & 0.2985 & 90.29\% & 0.1647 & 94.62\% & New Best \\
+03/5 & 0.2650 & 91.40\% & 0.1695 & 94.13\% & ---      \\
+04/5 & 0.2435 & 92.14\% & 0.1310 & 95.75\% & New Best \\
+\textbf{05/5} & \textbf{0.2298} & \textbf{92.60\%} &
+\textbf{0.1197} & \textbf{95.91\%} & \textbf{New Best} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Phase 2 --- Fine-Tuning}
+
+\begin{table}[H]
+\centering
+\caption{Phase 2 Fine-Tuning Results (Adam $lr=10^{-4}$, 5 Epochs)}
+\begin{tabular}{@{}C{1.5cm}C{2.6cm}C{2.6cm}C{2.6cm}C{2.6cm}C{2.3cm}@{}}
+\toprule
+\textbf{Epoch} & \textbf{Train Loss} & \textbf{Train Acc} &
+\textbf{Val Loss} & \textbf{Val Acc} & \textbf{Status} \\
+\midrule
+01/5 & 0.1299 & 95.58\% & 0.0595 & 97.79\% & New Best \\
+02/5 & 0.0945 & 96.71\% & 0.0554 & 98.18\% & New Best \\
+03/5 & 0.0868 & 97.14\% & 0.0471 & 98.42\% & New Best \\
+04/5 & 0.0749 & 97.43\% & 0.0458 & 98.42\% & ---      \\
+\textbf{05/5} & \textbf{0.0672} & \textbf{97.73\%} &
+\textbf{0.0434} & \textbf{98.56\%} & \textbf{New Best} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ── Figure 4: Training Curves ─────────────────────────────────────────────────
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{training_curves_phase1_phase2}
+  \caption{Training and validation loss (left) and accuracy (right) over 10 epochs
+           (5 Phase~1 + 5 Phase~2). The dashed vertical line marks the start of
+           fine-tuning (Phase~2). Both loss and accuracy improve significantly in
+           Phase~2 after unfreezing the deeper feature blocks.}
+  \label{fig:training_curves}
+\end{figure}
+
+\subsection{Final Model Performance}
+
+\begin{table}[H]
+\centering
+\caption{Final Performance Summary}
+\begin{tabular}{@{}L{5cm}C{3.5cm}C{3.5cm}@{}}
+\toprule
+\textbf{Metric} & \textbf{Phase 1 Best} & \textbf{Phase 2 Best} \\
+\midrule
+Validation Accuracy & 95.91\%  & \textbf{98.56\%} \\
+Validation Loss     & 0.1197   & \textbf{0.0434}  \\
+Training Accuracy   & 92.60\%  & 97.73\%          \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{mdframed}[linecolor=agrigreen,linewidth=1.5pt,
+    innerleftmargin=12pt,innerrightmargin=12pt]
+\textbf{The final deployed model achieves 98.56\% validation accuracy} on 38 plant
+disease classes --- exceeding the $\geq$90\% project target by \textbf{8.56 percentage
+points}.
+\end{mdframed}
+
+\subsection{Confusion Matrix}
+
+% ── Figure 5: Confusion Matrix ────────────────────────────────────────────────
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{confusion_matrix}
+  \caption{Normalised confusion matrix on the AgriVision test set (38 classes).
+           The strong diagonal confirms high per-class accuracy. The few
+           off-diagonal errors are concentrated in visually similar disease
+           pairs (e.g.\ Potato Early Blight vs.\ healthy).}
+  \label{fig:confusion_matrix}
+\end{figure}
+
+\subsection{Per-Class Accuracy}
+
+% ── Figure 6: Per-Class Accuracy ─────────────────────────────────────────────
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{per_class_accuracy}
+  \caption{Per-class accuracy on the test set. The vast majority of classes achieve
+           $>$95\% accuracy. The lowest-performing classes (Potato healthy,
+           Tomato Septoria) are affected by visual similarity and class imbalance.}
+  \label{fig:per_class}
+\end{figure}
+
+\subsection{Failure Analysis}
+
+% ── Figure 7: Failure Analysis ────────────────────────────────────────────────
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{failure_analysis}
+  \caption{Failure analysis grid: examples of misclassified test images. Each tile
+           shows the true label (top) and the model's incorrect prediction (bottom).
+           Most errors arise from visually similar disease pairs or early-stage
+           lesions that lack distinguishing features.}
+  \label{fig:failure}
+\end{figure}
+
+\subsection{Failure Mode Summary}
+
+\begin{table}[H]
+\centering
+\caption{Model Failure Modes}
+\begin{tabular}{@{}C{0.5cm}L{3.5cm}L{9.5cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Failure Mode} & \textbf{Description} \\
+\midrule
+1 & Visual Similarity    & Similar symptoms across different plants confuse the classifier \\
+2 & Early-Stage Disease  & Small, non-characteristic lesions at early stages \\
+3 & Lighting \& Angle    & Extreme conditions shift pixel distributions \\
+4 & Class Imbalance      & Minority classes under-represented in training \\
+5 & Overlapping Symptoms & Multiple diseases co-occurring with a single ground-truth label \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Future Improvements}
+
+\begin{itemize}[leftmargin=1.5cm]
+  \item Augment dataset with PlantDoc and iNaturalist sources
+  \item Apply class-weighted cross-entropy for imbalanced classes
+  \item Grad-CAM visualisation to highlight disease regions on the leaf
+  \item Ensemble MobileNetV3 + EfficientNet-B2 for higher accuracy
+  \item Mobile deployment via React Native wrapping the Gradio API
+\end{itemize}
+
+% =============================================================================
+\section{Deployment}
+% =============================================================================
+
+\subsection{Local Deployment}
+
+\begin{lstlisting}[style=bashstyle, caption={Local Deployment Steps}]
+# Step 1 -- Install dependencies
+pip install -r requirements.txt
+
+# Step 2 -- Place model weights
+# Copy agrivision_model.pt to the model/ folder
+
+# Step 3 -- Launch the application
+python app.py
+
+# Step 4 -- Open in browser
+# http://127.0.0.1:7860
+\end{lstlisting}
+
+\subsection{Hugging Face Spaces (Public Cloud)}
+
+\begin{enumerate}[leftmargin=1.5cm]
+  \item Create a new Space with the \textbf{Gradio} SDK
+  \item Upload \texttt{app.py}, \texttt{requirements.txt}, and
+        \texttt{model/agrivision\_model.pt}
+  \item Hugging Face auto-installs dependencies and launches the app
+  \item Share the public URL worldwide --- no server maintenance required
+\end{enumerate}
+
+\subsection{System Requirements}
+
+\begin{table}[H]
+\centering
+\caption{Inference System Requirements}
+\begin{tabular}{@{}L{3.5cm}L{4cm}L{4.5cm}@{}}
+\toprule
+\textbf{Component} & \textbf{Minimum} & \textbf{Recommended} \\
+\midrule
+Python    & 3.9+          & 3.11+            \\
+RAM       & 4 GB          & 8 GB             \\
+Storage   & 500 MB        & 1 GB             \\
+GPU       & Not required  & Optional (CUDA)  \\
+Browser   & Any modern    & Chrome / Edge    \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =============================================================================
+\section{Conclusion}
+% =============================================================================
+
+This project successfully demonstrates the end-to-end development of a production-ready
+computer vision application using \textbf{Transfer Learning with MobileNetV3-Large} on
+the \textbf{PlantVillage} dataset.
+
+\begin{table}[H]
+\centering
+\caption{Key Achievements}
+\begin{tabular}{@{}L{5cm}L{9cm}@{}}
+\toprule
+\textbf{Achievement} & \textbf{Detail} \\
+\midrule
+Model Accuracy   & \textbf{98.56\%} validation accuracy on 38 disease classes \\
+Architecture     & Two-phase transfer learning (head training $\rightarrow$ fine-tuning) \\
+Web Application  & Premium UI with file upload and live webcam support \\
+Deployment Ready & Gradio + Hugging Face Spaces compatible \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent An AI-powered diagnostic tool of this nature, deployed on mobile devices,
+can significantly reduce crop disease losses by enabling early identification without
+requiring on-site agricultural expert visits. The lightweight MobileNetV3 architecture
+(4.2M parameters) ensures feasibility on low-power mobile hardware.
+
+\begin{center}
+\textit{Problem Definition $\rightarrow$ Data Preparation $\rightarrow$ Model Selection
+$\rightarrow$ Training $\rightarrow$ Evaluation (98.56\% Val Acc)
+$\rightarrow$ Deployment}
+\end{center}
+
+% =============================================================================
+\section{References}
+% =============================================================================
+
+\begin{thebibliography}{8}
+
+\bibitem{plantvillage}
+Hughes, D.~P., \& Salathé, M. (2015).
+\textit{An open access repository of images on plant health to enable the development
+of mobile disease diagnostics}. arXiv:1511.08060.
+
+\bibitem{mobilenetv3}
+Howard, A., et al. (2019).
+\textit{Searching for MobileNetV3}.
+ICCV, 1314--1324.
+
+\bibitem{ferentinos2018}
+Ferentinos, K.~P. (2018).
+\textit{Deep learning models for plant disease detection and diagnosis}.
+\textit{Computers and Electronics in Agriculture}, 145, 311--318.
+
+\bibitem{resnet}
+He, K., Zhang, X., Ren, S., \& Sun, J. (2016).
+\textit{Deep residual learning for image recognition}. CVPR.
+
+\bibitem{efficientnet}
+Tan, M., \& Le, Q. (2019).
+\textit{EfficientNet: Rethinking model scaling for CNNs}. ICML.
+
+\bibitem{pytorch}
+PyTorch Documentation. (2024).
+\textit{TorchVision Models --- MobileNetV3}.
+\url{https://pytorch.org/vision/stable/models/mobilenetv3.html}
+
+\bibitem{gradio}
+Gradio Team. (2024). \textit{Gradio Documentation}.
+\url{https://www.gradio.app/docs}
+
+\bibitem{kaggle}
+PlantVillage Dataset on Kaggle.
+\url{https://www.kaggle.com/datasets/abdallahalidev/plantvillage-dataset}
+
+\end{thebibliography}
+
+% =============================================================================
+\section{Project Management}
+% =============================================================================
+
+\subsection{Communication}
+\textbf{Platform: Google Classroom} \\
+Used for assignment submission, instructor feedback, and project announcements.
+
+\subsection{Version Control}
+\textbf{Platform: GitHub} \\
+Repository: \texttt{app.py}, \texttt{AgriVision\_Training.ipynb}, \texttt{requirements.txt},
+\texttt{README.md}, \texttt{model/} \\
+Branching: \texttt{main} (stable) $\leftarrow$ \texttt{dev} (development)
+
+\subsection{Task Management}
+\textbf{Tool: GitHub Projects (GitHub Task Manager)} \\
+Issues labelled: \texttt{training}, \texttt{UI}, \texttt{bug}, \texttt{docs},
+\texttt{deployment} \\
+Milestones: Data Setup $\rightarrow$ Model Training $\rightarrow$ App Development
+$\rightarrow$ Evaluation $\rightarrow$ Deployment
+
+\subsection{Documentation}
+\textbf{Platform: Overleaf (LaTeX)} \\
+This document is authored in Overleaf. To compile: upload this \texttt{.tex} file
+and the \texttt{notebook\_images/} folder containing all 7 figures.
+
+\subsection{Continuous Integration (Optional)}
+\textbf{Tool: Jenkins} \\
+Proposed pipeline: on \texttt{git push} $\rightarrow$ \texttt{pytest}
+$\rightarrow$ validate model loading $\rightarrow$ confirm Gradio launches.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\end{document}
